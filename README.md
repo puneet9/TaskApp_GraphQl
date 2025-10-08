@@ -1,29 +1,89 @@
-# Welcome to your Expo app 👋
+# TaskApp - Full Stack GraphQL Task Manager 📋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A complete full-stack task management application built with React Native (Expo) frontend and GraphQL backend.
 
-## Get started
+## 🏗️ Architecture
 
-1. Install dependencies
+- **Frontend**: React Native with Expo, TypeScript, GraphQL client
+- **Backend**: Node.js, Apollo Server, GraphQL, JWT Authentication
+- **Database**: In-memory (easily replaceable with real database)
 
-   ```bash
-   npm install
-   ```
+## 📁 Project Structure
 
-2. Start the app
+```
+TaskApp/
+├── app/                 # React Native app (Expo Router)
+├── components/          # Reusable UI components
+├── src/                # Source code and utilities
+├── backend/            # GraphQL backend server
+│   ├── server.js       # Apollo Server setup
+│   ├── schema.js       # GraphQL schema
+│   ├── resolvers.js    # GraphQL resolvers
+│   └── data.js         # Sample data & auth
+└── README.md           # This file
+```
 
-   ```bash
-   npx expo start
-   ```
+## 🚀 Quick Start
 
-In the output, you'll find options to open the app in a
+### 1. Install Dependencies
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+**Frontend:**
+```bash
+npm install
+```
+
+**Backend:**
+```bash
+cd backend
+npm install
+cd ..
+```
+
+### 2. Start the Backend Server
+
+```bash
+cd backend
+npm run dev  # Development mode with auto-reload
+# OR
+npm start    # Production mode
+```
+
+The GraphQL server will be available at `http://localhost:4000`
+
+### 3. Start the React Native App
+
+```bash
+npx expo start
+```
+
+Choose your preferred platform:
+- [Development build](https://docs.expo.dev/develop/development-builds/introduction/)
 - [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- [Expo Go](https://expo.dev/go)
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 🎯 Features
+
+### Frontend (React Native)
+- Modern UI with Expo Router navigation
+- Task creation, editing, and deletion
+- User authentication (login/register)
+- Real-time GraphQL integration
+- TypeScript support
+
+### Backend (GraphQL)
+- Apollo Server with GraphQL playground
+- JWT-based authentication
+- User management (register, login)
+- Task CRUD operations
+- CORS enabled for mobile app
+
+## 🧪 Demo Accounts
+
+Use these accounts for testing:
+- **Email**: demo@example.com | **Password**: demo123
+- **Email**: admin@taskapp.com | **Password**: admin123
+- **Email**: test@test.com | **Password**: test123
 
 ## Get a fresh project
 

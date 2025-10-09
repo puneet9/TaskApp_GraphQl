@@ -42,11 +42,18 @@ const typeDefs = gql`
     
     # Get current user info
     me: User
+    
+    # Simple unauthenticated ping for connectivity checks
+    ping: String
   }
 
   type Mutation {
     # Authentication
     login(email: String!, password: String!): AuthResponse!
+    signup(email: String!, password: String!, name: String!): AuthResponse!
+    # Password reset flow
+    requestPasswordReset(email: String!): Boolean!
+    resetPassword(token: String!, newPassword: String!): AuthResponse!
     
     # Task management
     createTask(input: CreateTaskInput!): Task!

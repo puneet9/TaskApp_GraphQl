@@ -10,6 +10,24 @@ async function startServer() {
   const server = new ApolloServer({
     typeDefs,
     resolvers,
+    // Simple plugin to log incoming operations for easier debugging
+    plugins: [
+      {
+        async requestDidStart(requestContext) {
+          const start = Date.now();
+          const opName = requestContext.request.operationName || '(unnamed)';
+          console.log(`➡️  GraphQL request started: ${opName}`);
+          return {
+            async willSendResponse(responseContext) {
+              const ms = Date.now() - start;
+              console.log(`⬅️  GraphQL response sent: ${opName} (${ms}ms)`, {
+                errors: responseContext.errors ? responseContext.errors.length : 0,
+              });
+            },
+          };
+        },
+      },
+    ],
   });
 
   const PORT = process.env.PORT || 4000;

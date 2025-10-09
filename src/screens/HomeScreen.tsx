@@ -1,21 +1,21 @@
+import { useMutation, useQuery } from '@apollo/client/react';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
   Alert,
+  FlatList,
   RefreshControl,
   SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { useQuery, useMutation } from '@apollo/client';
-import { useAuth } from '../context/AuthContext';
-import { GET_TASKS, DELETE_TASK, TOGGLE_TASK } from '../graphql/queries';
-import { Task } from '../types';
-import TaskItem from '../components/TaskItem';
 import AddTaskModal from '../components/AddTaskModal';
-import { Ionicons } from '@expo/vector-icons';
+import TaskItem from '../components/TaskItem';
+import { useAuth } from '../context/AuthContext';
+import { DELETE_TASK, GET_TASKS, TOGGLE_TASK } from '../graphql/queries';
+import { Task } from '../types';
 
 const HomeScreen: React.FC = () => {
   const { user, logout } = useAuth();
@@ -30,9 +30,11 @@ const HomeScreen: React.FC = () => {
     onCompleted: () => {
       refetch();
     },
-    onError: (error) => {
+    onError: (error: unknown) => {
       console.error('Delete task error:', error);
-      Alert.alert('Error', 'Failed to delete task');
+      const err: any = error;
+      const msg = err?.message || (err?.networkError && String(err.networkError)) || 'Failed to delete task';
+      Alert.alert('Error', msg);
     },
   });
 
@@ -40,9 +42,11 @@ const HomeScreen: React.FC = () => {
     onCompleted: () => {
       refetch();
     },
-    onError: (error) => {
+    onError: (error: unknown) => {
       console.error('Toggle task error:', error);
-      Alert.alert('Error', 'Failed to update task');
+      const err: any = error;
+      const msg = err?.message || (err?.networkError && String(err.networkError)) || 'Failed to update task';
+      Alert.alert('Error', msg);
     },
   });
 
@@ -55,10 +59,13 @@ const HomeScreen: React.FC = () => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            deleteTaskMutation({
-              variables: { id: taskId },
-            });
+            onPress: () => {
+            try {
+              console.log('[DeleteTask] id=', taskId);
+              deleteTaskMutation({ variables: { id: taskId } });
+            } catch (err) {
+              console.error('deleteTaskMutation threw', err);
+            }
           },
         },
       ]
@@ -66,9 +73,12 @@ const HomeScreen: React.FC = () => {
   };
 
   const handleToggleTask = (taskId: string) => {
-    toggleTaskMutation({
-      variables: { id: taskId },
-    });
+    try {
+      console.log('[ToggleTask] id=', taskId);
+      toggleTaskMutation({ variables: { id: taskId } });
+    } catch (err) {
+      console.error('toggleTaskMutation threw', err);
+    }
   };
 
   const handleLogout = () => {
@@ -105,25 +115,18 @@ const HomeScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Add Task Button */}
-      <TouchableOpacity
-        style={styles.addButton}
-        onPress={() => setIsAddModalVisible(true)}
-      >
-        <Ionicons name="add" size={24} color="#fff" />
-        <Text style={styles.addButtonText}>Add New Task</Text>
-      </TouchableOpacity>
-
       {/* Tasks List */}
       <FlatList
         data={tasks}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TaskItem
-            task={item}
-            onToggle={() => handleToggleTask(item.id)}
-            onDelete={() => handleDeleteTask(item.id)}
-          />
+  renderItem={({ item }: { item: Task }) => (
+          <View style={styles.taskCard}>
+            <TaskItem
+              task={item}
+              onToggle={() => handleToggleTask(item.id)}
+              onDelete={() => handleDeleteTask(item.id)}
+            />
+          </View>
         )}
         refreshControl={
           <RefreshControl
@@ -141,9 +144,6 @@ const HomeScreen: React.FC = () => {
               <View style={styles.errorContainer}>
                 <Ionicons name="alert-circle-outline" size={48} color="#FF3B30" />
                 <Text style={styles.errorTitle}>Connection Error</Text>
-                <Text style={styles.errorMessage}>
-                  Make sure your GraphQL server is running on localhost:4000
-                </Text>
                 <TouchableOpacity style={styles.retryButton} onPress={refetch}>
                   <Text style={styles.retryButtonText}>Retry</Text>
                 </TouchableOpacity>
@@ -160,6 +160,16 @@ const HomeScreen: React.FC = () => {
           </View>
         }
       />
+
+      {/* Add Task Button (placed after list so it floats above it and is clickable) */}
+      <TouchableOpacity
+        style={styles.addButton}
+        onPress={() => setIsAddModalVisible(true)}
+        accessibilityLabel="Add Task"
+        accessibilityRole="button"
+      >
+        <Ionicons name="add" size={20} color="#fff" />
+      </TouchableOpacity>
 
       {/* Add Task Modal */}
       <AddTaskModal
@@ -200,19 +210,21 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   addButton: {
-    flexDirection: 'row',
+    position: 'absolute',
+    right: 20,
+    bottom: 28,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#2563EB',
+    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#007AFF',
-    marginHorizontal: 20,
-    marginTop: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 8,
+    zIndex: 1000,
   },
   addButtonText: {
     color: '#fff',
@@ -221,7 +233,20 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   listContainer: {
-    padding: 20,
+    paddingTop: 20,
+    paddingHorizontal: 16,
+    paddingBottom: 100,
+  },
+  taskCard: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
   },
   emptyContainer: {
     flex: 1,

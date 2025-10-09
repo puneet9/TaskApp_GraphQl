@@ -58,6 +58,36 @@ let tasks = [
 // Task ID counter for generating unique IDs
 let taskIdCounter = tasks.length + 1;
 
+// Simple on-disk persistence for tasks so changes survive server restarts during development.
+// This is intentionally minimal (synchronous) for the demo repository. In production use a DB.
+const fs = require('fs');
+const path = require('path');
+const TASKS_FILE = path.join(__dirname, 'tasks.json');
+
+// Try to load persisted tasks if available
+try {
+  if (fs.existsSync(TASKS_FILE)) {
+    const raw = fs.readFileSync(TASKS_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      tasks = parsed;
+      // ensure counter continues from persisted tasks
+      taskIdCounter = Math.max(taskIdCounter, (tasks.reduce((mx, t) => Math.max(mx, Number(t.id)), 0) || 0) + 1);
+      console.log('📦 Loaded', tasks.length, 'tasks from', TASKS_FILE);
+    }
+  }
+} catch (err) {
+  console.error('Failed to load persisted tasks:', err);
+}
+
+const persistTasks = () => {
+  try {
+    fs.writeFileSync(TASKS_FILE, JSON.stringify(tasks, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to persist tasks:', err);
+  }
+};
+
 // Authentication utilities
 const auth = {
   // Generate JWT token
@@ -81,6 +111,55 @@ const auth = {
     const user = users.find(u => u.email === email && u.password === password);
     return user ? { id: user.id, email: user.email, name: user.name } : null;
   }
+};
+
+// Extend auth with helpers for signup
+auth.getUserByEmail = (email) => {
+  const user = users.find(u => u.email === email);
+  return user ? { id: user.id, email: user.email, name: user.name } : null;
+};
+
+auth.createUser = ({ email, password, name }) => {
+  const newId = String(users.length + 1 + Math.floor(Math.random() * 1000));
+  const newUser = { id: newId, email, name, password };
+  users.push(newUser);
+  return { id: newUser.id, email: newUser.email, name: newUser.name };
+};
+
+// Password reset token storage (in-memory for demo)
+const resetTokens = {};
+
+auth.generateResetToken = (userId) => {
+  // Generate a short random token (in production use secure random + expiry)
+  const token = Math.random().toString(36).substr(2, 8) + Date.now().toString(36).substr(-4);
+  return token;
+};
+
+auth.storeResetToken = (token, userId) => {
+  // Store with expiry timestamp (15 minutes)
+  const expiresAt = Date.now() + 15 * 60 * 1000;
+  resetTokens[token] = { userId, expiresAt };
+};
+
+auth.getResetEntry = (token) => {
+  const entry = resetTokens[token];
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    delete resetTokens[token];
+    return null;
+  }
+  return entry;
+};
+
+auth.consumeResetToken = (token) => {
+  delete resetTokens[token];
+};
+
+auth.updatePassword = (userId, newPassword) => {
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx === -1) return false;
+  users[idx].password = newPassword;
+  return true;
 };
 
 // Data access functions
@@ -113,6 +192,8 @@ const db = {
     
     tasks.push(newTask);
     taskIdCounter++;
+    // persist
+    persistTasks();
     return newTask;
   },
 
@@ -127,6 +208,8 @@ const db = {
     };
 
     tasks[taskIndex] = updatedTask;
+    // persist
+    persistTasks();
     return updatedTask;
   },
 
@@ -136,6 +219,8 @@ const db = {
 
     const deletedTask = tasks[taskIndex];
     tasks.splice(taskIndex, 1);
+    // persist
+    persistTasks();
     return deletedTask;
   },
 
@@ -151,6 +236,8 @@ const db = {
     };
 
     tasks[taskIndex] = updatedTask;
+    // persist
+    persistTasks();
     return updatedTask;
   }
 };

@@ -1,20 +1,21 @@
+import { useMutation } from '@apollo/client/react';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  ActivityIndicator,
+  View,
 } from 'react-native';
-import { useMutation } from '@apollo/client';
+import { useAuth } from '../context/AuthContext';
 import { CREATE_TASK } from '../graphql/queries';
 import { CreateTaskInput } from '../types';
-import { Ionicons } from '@expo/vector-icons';
 
 interface AddTaskModalProps {
   visible: boolean;
@@ -30,16 +31,22 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
+  // Auth context (must be called at top-level of component)
+  const auth = useAuth();
+
   const [createTaskMutation, { loading }] = useMutation(CREATE_TASK, {
     onCompleted: () => {
       onTaskAdded();
       resetForm();
       onClose();
-      Alert.alert('Success', 'Task created successfully!');
+      // Alert.alert('Success', 'Task created successfully!');
     },
-    onError: (error) => {
+    onError: (error: unknown) => {
       console.error('Create task error:', error);
-      Alert.alert('Error', 'Failed to create task');
+      // Try to surface a useful message
+      const err: any = error;
+      const msg = err?.message || (err?.networkError && String(err.networkError)) || 'Failed to create task';
+      Alert.alert('Error', msg);
     },
   });
 
@@ -54,12 +61,19 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
       return;
     }
 
+    // Prevent create when not authenticated
+    if (!auth?.user) {
+      Alert.alert('Not signed in', 'Please log in to create tasks');
+      return;
+    }
+
     const input: CreateTaskInput = {
       title: title.trim(),
       description: description.trim() || undefined,
     };
 
     try {
+      console.log('[CreateTask] variables:', input);
       await createTaskMutation({
         variables: { input },
       });
